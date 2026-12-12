@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 
 const plans = [
-  { name: 'Starter', minimum: '$500', return: '1.8%', term: '14 days', tone: 'starter' },
-  { name: 'Growth', minimum: '$2,500', return: '3.2%', term: '30 days', tone: 'growth', featured: true },
-  { name: 'Capital', minimum: '$10,000', return: '5.5%', term: '45 days', tone: 'capital' },
+  { name: 'Essentials', range: '$100 – $999', focus: 'A simple starting point', risk: 'Lower starting amount', icon: 'spark' },
+  { name: 'Growth', range: '$1,000 – $9,999', focus: 'Build a balanced portfolio', risk: 'Balanced approach', icon: 'chart', featured: true },
+  { name: 'Select', range: '$10,000 – $49,999', focus: 'A broader portfolio view', risk: 'Diversified approach', icon: 'layers' },
+  { name: 'Private', range: '$50,000 – $100,000', focus: 'For larger investment goals', risk: 'Personal review required', icon: 'crown' },
 ];
 
 function Icon({ name }) {
@@ -14,6 +15,12 @@ function Icon({ name }) {
     chart: 'M3 3v18h18M7 16l4-4 3 2 5-7',
     globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-18c2 2 3 5 3 9s-1 7-3 9m0-18c-2 2-3 5-3 9s1 7 3 9M3 12h18',
     user: 'M20 21v-2a6 6 0 0 0-6-6H10a6 6 0 0 0-6 6v2M12 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+    wallet: 'M20 8V5a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6m18 6h-5a2 2 0 0 0 0 4h5v-4Z',
+    arrowDown: 'M12 3v12m0 0 5-5m-5 5-5-5M4 20h16',
+    arrowUp: 'M12 21V9m0 0 5 5m-5-5-5 5M4 4h16',
+    spark: 'm12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z',
+    layers: 'm12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 5 9 5 9-5',
+    crown: 'm3 8 5 4 4-7 4 7 5-4-2 12H5L3 8Z',
   };
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -24,136 +31,155 @@ function Icon({ name }) {
 
 function App() {
   const [authOpen, setAuthOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [walletAction, setWalletAction] = useState('');
+  const [amount, setAmount] = useState('');
+  const [notice, setNotice] = useState('');
 
   const openAuth = (mode = 'login') => {
     setAuthMode(mode);
     setAuthOpen(true);
   };
 
-  const scrollTo = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    setMenuOpen(false);
+  const openWalletAction = (action) => {
+    setWalletAction(action);
+    setAmount('');
+    setNotice('');
   };
+
+  const closeWalletAction = () => {
+    setWalletAction('');
+    setNotice('');
+  };
+
+  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
   return (
     <>
       <header className="nav">
-        <button className="brand" onClick={() => scrollTo('home')} aria-label="Go to top">
+        <a className="brand" href="#home" aria-label="Vance Global Investment home">
           <span className="brand-mark">V</span>
           <span><strong>VANCE</strong><small>GLOBAL INVESTMENT</small></span>
-        </button>
+        </a>
         <nav className={menuOpen ? 'nav-links open' : 'nav-links'} aria-label="Main navigation">
-          <button onClick={() => scrollTo('home')}>Home</button>
-          <button onClick={() => scrollTo('plans')}>Investment Plans</button>
-          <button onClick={() => scrollTo('about')}>About</button>
-          <button onClick={() => scrollTo('contact')}>Contact</button>
+          <a href="#plans" onClick={() => setMenuOpen(false)}>Plans</a>
+          <a href="#wallet" onClick={() => setMenuOpen(false)}>Wallet</a>
+          <a href="#approach" onClick={() => setMenuOpen(false)}>Our approach</a>
         </nav>
         <div className="nav-actions">
           <button className="text-button" onClick={() => openAuth('login')}>Sign in</button>
-          <button className="button small" onClick={() => openAuth('register')}>Create account</button>
+          <button className="button small" onClick={() => openAuth('register')}>Get started <span>↗</span></button>
         </div>
-        <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">☰</button>
+        <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen}>☰</button>
       </header>
 
       <main>
         <section className="hero" id="home">
-          <div className="hero-glow"></div>
+          <div className="hero-orbit orbit-one"></div>
+          <div className="hero-orbit orbit-two"></div>
           <div className="hero-content">
-            <div className="eyebrow"><span></span> INVEST WITH CONFIDENCE</div>
-            <h1>Build wealth with a <em>clearer strategy.</em></h1>
-            <p>Explore diversified investment opportunities designed around disciplined planning, transparent reporting, and a long-term view.</p>
+            <div className="eyebrow"><span></span> A MORE CONSIDERED APPROACH</div>
+            <h1>Make room for <em>what’s next.</em></h1>
+            <p>Explore investment options with a clear view of the risks, your choices, and what happens next. No guaranteed-return claims. No guesswork.</p>
             <div className="hero-actions">
-              <button className="button" onClick={() => scrollTo('plans')}>Explore plans <span>→</span></button>
-              <button className="outline-button" onClick={() => scrollTo('about')}>Why Vance</button>
+              <button className="button" onClick={() => scrollTo('plans')}>Explore investment options <span>→</span></button>
+              <a className="hero-link" href="#approach">How it works <span>↗</span></a>
             </div>
-            <div className="trust-row">
-              <span><b>24/7</b><small>Secure access</small></span>
-              <span><b>4</b><small>Investment sectors</small></span>
-              <span><b>Global</b><small>Market outlook</small></span>
+            <div className="hero-proof">
+              <span className="proof-icon"><Icon name="shield" /></span>
+              <span><strong>Clarity before commitment</strong><small>Understand the risks before you invest.</small></span>
             </div>
           </div>
-          <div className="hero-card" aria-label="Portfolio performance preview">
-            <div className="card-top">
-              <div>
-                <small>PORTFOLIO VALUE</small>
-                <strong>$248,620.40</strong>
-              </div>
-              <span>+12.8%</span>
+          <aside className="preview-card" aria-label="Illustrative dashboard preview">
+            <div className="preview-header"><span className="live-dot"></span> DASHBOARD PREVIEW <span className="preview-tag">DEMO</span></div>
+            <div className="preview-balance">
+              <small>Portfolio overview</small>
+              <strong>See your finances<br />in one place.</strong>
+              <p>Balances and activity appear here after a secure account is connected.</p>
             </div>
-            <div className="chart">
-              <svg viewBox="0 0 520 180" preserveAspectRatio="none" role="img" aria-label="Upward portfolio growth chart">
-                <defs>
-                  <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6d9c82" stopOpacity=".42" />
-                    <stop offset="100%" stopColor="#6d9c82" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path className="grid" d="M0 40H520M0 90H520M0 140H520" />
-                <path className="area" d="M0 145 C35 138 55 148 85 128 C120 105 145 120 178 106 C215 90 230 98 260 82 C300 62 315 78 350 64 C385 48 408 58 436 38 C470 20 490 28 520 10 L520 180 L0 180Z" />
-                <path className="line" d="M0 145 C35 138 55 148 85 128 C120 105 145 120 178 106 C215 90 230 98 260 82 C300 62 315 78 350 64 C385 48 408 58 436 38 C470 20 490 28 520 10" />
-              </svg>
+            <div className="preview-visual" aria-hidden="true">
+              <div className="visual-line"></div>
+              <div className="visual-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
-            <div className="chart-labels"><span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Nov</span></div>
-          </div>
+            <div className="preview-footer"><span>Account activity</span><span>Not connected</span></div>
+          </aside>
         </section>
 
-        <section className="features" id="about">
-          <article>
-            <span className="feature-icon"><Icon name="shield" /></span>
-            <div><h3>Disciplined risk</h3><p>Clear allocation principles and consistent portfolio oversight.</p></div>
-          </article>
-          <article>
-            <span className="feature-icon"><Icon name="chart" /></span>
-            <div><h3>Transparent reporting</h3><p>Simple performance views with no hidden complexity.</p></div>
-          </article>
-          <article>
-            <span className="feature-icon"><Icon name="globe" /></span>
-            <div><h3>Global perspective</h3><p>Exposure across carefully selected opportunities and sectors.</p></div>
-          </article>
+        <section className="trust-strip" id="approach">
+          <div className="strip-label">BUILT AROUND</div>
+          <article><span className="strip-icon"><Icon name="shield" /></span><div><strong>Risk awareness</strong><small>Investments can lose value.</small></div></article>
+          <article><span className="strip-icon"><Icon name="chart" /></span><div><strong>Clear information</strong><small>Review terms before deciding.</small></div></article>
+          <article><span className="strip-icon"><Icon name="globe" /></span><div><strong>Long-term thinking</strong><small>Markets move up and down.</small></div></article>
         </section>
 
         <section className="plans-section" id="plans">
           <div className="section-heading">
             <div>
               <div className="eyebrow dark"><span></span> INVESTMENT OPTIONS</div>
-              <h2>Choose a path that matches your goals.</h2>
+              <h2>Start with a level that feels right.</h2>
             </div>
-            <p>Review the terms and understand the risks before investing.</p>
+            <p>Choose an amount range to explore. These tiers are not a promise of performance or a recommendation to invest.</p>
           </div>
           <div className="plan-grid">
             {plans.map((plan) => (
               <article className={`plan-card ${plan.featured ? 'featured' : ''}`} key={plan.name}>
-                {plan.featured && <div className="popular">MOST POPULAR</div>}
-                <p className="plan-name">{plan.name}</p>
-                <div className="plan-return"><strong>{plan.return}</strong><span>target return</span></div>
-                <div className="plan-details">
-                  <div><span>Minimum investment</span><strong>{plan.minimum}</strong></div>
-                  <div><span>Investment term</span><strong>{plan.term}</strong></div>
+                <div className="plan-card-top">
+                  <span className="plan-icon"><Icon name={plan.icon} /></span>
+                  {plan.featured && <span className="popular">POPULAR</span>}
                 </div>
-                <button className={plan.featured ? 'button' : 'outline-button'} onClick={() => openAuth('register')}>Get started</button>
+                <p className="plan-name">{plan.name}</p>
+                <strong className="plan-range">{plan.range}</strong>
+                <p className="plan-focus">{plan.focus}</p>
+                <div className="plan-terms">
+                  <div><span>Return estimate</span><strong>Not published</strong></div>
+                  <div><span>Payout timing</span><strong>Not set</strong></div>
+                </div>
+                <div className="plan-risk"><Icon name="shield" /><span>{plan.risk}</span></div>
+                <button className={plan.featured ? 'button' : 'outline-button'} onClick={() => openAuth('register')}>View details <span>→</span></button>
               </article>
             ))}
           </div>
-          <p className="risk-note">All investments involve risk. Returns shown are illustrative targets, not guarantees.</p>
+          <p className="risk-note">No rate of return or investment outcome is guaranteed. Values may go down as well as up. Only invest after understanding the product and its risks.</p>
         </section>
 
-        <section className="cta" id="contact">
-          <div>
-            <div className="eyebrow"><span></span> START YOUR JOURNEY</div>
-            <h2>Take the next step with Vance.</h2>
+        <section className="wallet-section" id="wallet">
+          <div className="wallet-copy">
+            <div className="eyebrow"><span></span> WALLET OVERVIEW</div>
+            <h2>Your funds, <em>clearly organized.</em></h2>
+            <p>Review the wallet experience and available actions. Funding and withdrawals are disabled in this preview; no real payments are processed.</p>
+            <div className="wallet-actions">
+              <button className="button light" onClick={() => openWalletAction('deposit')}><Icon name="arrowDown" /> Deposit funds</button>
+              <button className="wallet-outline" onClick={() => openWalletAction('withdraw')}><Icon name="arrowUp" /> Withdraw funds</button>
+            </div>
           </div>
-          <button className="button light" onClick={() => openAuth('register')}>Create your account <span>→</span></button>
+          <div className="wallet-card">
+            <div className="wallet-card-heading"><span className="wallet-symbol"><Icon name="wallet" /></span><span className="wallet-status">PREVIEW ONLY</span></div>
+            <small>Available balance</small>
+            <strong className="wallet-balance">$0.00</strong>
+            <div className="wallet-divider"></div>
+            <div className="wallet-row"><span>Deposits</span><strong>Not connected</strong></div>
+            <div className="wallet-row"><span>Withdrawals</span><strong>Not connected</strong></div>
+            <div className="wallet-footnote">Connect a verified payment provider and secure backend to enable transactions.</div>
+          </div>
+        </section>
+
+        <section className="closing-cta">
+          <div>
+            <div className="eyebrow"><span></span> YOUR NEXT STEP</div>
+            <h2>Take time to make an informed choice.</h2>
+          </div>
+          <button className="button light" onClick={() => openAuth('register')}>Create an account <span>→</span></button>
         </section>
       </main>
 
       <footer>
-        <div className="brand footer-brand">
+        <a className="brand footer-brand" href="#home">
           <span className="brand-mark">V</span>
           <span><strong>VANCE</strong><small>GLOBAL INVESTMENT</small></span>
-        </div>
+        </a>
         <p>© {new Date().getFullYear()} Vance Global Investment</p>
+        <p className="creator-credit">Created by <strong>Vance Trump</strong></p>
       </footer>
 
       {authOpen && (
@@ -162,7 +188,7 @@ function App() {
             <button className="close-button" onClick={() => setAuthOpen(false)} aria-label="Close">×</button>
             <span className="auth-icon"><Icon name="user" /></span>
             <h2 id="auth-title">{authMode === 'login' ? 'Welcome back' : 'Create an account'}</h2>
-            <p>{authMode === 'login' ? 'Sign in to view your investment dashboard.' : 'Register to start building your portfolio.'}</p>
+            <p>{authMode === 'login' ? 'Sign in to view your account.' : 'Create an account to continue.'} This preview does not store account details.</p>
             <form onSubmit={(event) => { event.preventDefault(); setAuthOpen(false); }}>
               {authMode === 'register' && <label>Full name<input required type="text" placeholder="Enter your full name" /></label>}
               <label>Email address<input required type="email" placeholder="you@example.com" /></label>
@@ -170,8 +196,26 @@ function App() {
               <button className="button auth-submit" type="submit">{authMode === 'login' ? 'Sign in' : 'Create account'}</button>
             </form>
             <button className="switch-auth" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
-              {authMode === 'login' ? 'New to Vance? Create an account' : 'Already registered? Sign in'}
+              {authMode === 'login' ? 'New here? Create an account' : 'Already registered? Sign in'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {walletAction && (
+        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeWalletAction()}>
+          <div className="auth-modal wallet-modal" role="dialog" aria-modal="true" aria-labelledby="wallet-modal-title">
+            <button className="close-button" onClick={closeWalletAction} aria-label="Close">×</button>
+            <span className="auth-icon"><Icon name={walletAction === 'deposit' ? 'arrowDown' : 'arrowUp'} /></span>
+            <h2 id="wallet-modal-title">{walletAction === 'deposit' ? 'Deposit funds' : 'Withdraw funds'}</h2>
+            <p>Demo preview only. No payment or withdrawal will be made.</p>
+            {!notice ? (
+              <form onSubmit={(event) => { event.preventDefault(); setNotice('This is a demo. No transaction was processed. Connect a verified payment provider and secure backend before accepting funds.'); }}>
+                <label>Amount (USD)<input required type="number" min="1" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" /></label>
+                <button className="button auth-submit" type="submit">Continue to demo notice</button>
+              </form>
+            ) : <div className="demo-notice" role="status">{notice}</div>}
+            <button className="switch-auth" onClick={closeWalletAction}>Close</button>
           </div>
         </div>
       )}

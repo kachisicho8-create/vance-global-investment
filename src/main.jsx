@@ -189,6 +189,9 @@ function App() {
           <a href="#wallet" onClick={() => setMenuOpen(false)}>Wallet</a>
           <a href="#projection" onClick={() => setMenuOpen(false)}>Projection</a>
           <a href="#approach" onClick={() => setMenuOpen(false)}>Our approach</a>
+          {user
+            ? <button className="mobile-auth-link" onClick={() => { setMenuOpen(false); openAuth('account'); }}>Account</button>
+            : <button className="mobile-auth-link" onClick={() => { setMenuOpen(false); openAuth('login'); }}>Sign in</button>}
         </nav>
         <div className="nav-actions">
           {user

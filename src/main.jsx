@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { supabase } from './lib/supabase';
 import './styles.css';
 
 const plans = [
@@ -32,6 +33,12 @@ function Icon({ name }) {
 function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
+  const [user, setUser] = useState(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [walletAction, setWalletAction] = useState('');
   const [amount, setAmount] = useState('');
@@ -51,9 +58,110 @@ function App() {
     : null;
   const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
+  useEffect(() => {
+    if (!supabase) return undefined;
+
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      setUser(session?.user ?? null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('update-password');
+        setAuthMessage('');
+        setAuthOpen(true);
+      }
+    });
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setAuthMessage(error.message);
+        return;
+      }
+      setUser(data.session?.user ?? null);
+    }).catch((error) => {
+      if (active) setAuthMessage(error.message);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const openAuth = (mode = 'login') => {
-    setAuthMode(mode);
+    setAuthMode(user ? 'account' : mode);
+    setAuthEmail(user?.email ?? '');
+    setAuthPassword('');
+    setAuthMessage('');
     setAuthOpen(true);
+  };
+
+  const submitAuth = async (event) => {
+    event.preventDefault();
+    if (!supabase) {
+      setAuthMessage('Account access is not connected yet. The site owner must configure Supabase before anyone can sign in or register.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      if (authMode === 'register') {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail,
+          password: authPassword,
+          options: {
+            data: { full_name: authName },
+            emailRedirectTo: window.location.origin + window.location.pathname,
+          },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setAuthMessage('Check your email for a confirmation link to finish creating your account.');
+        } else {
+          setAuthOpen(false);
+        }
+      } else if (authMode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: authEmail,
+          password: authPassword,
+        });
+        if (error) throw error;
+        setAuthOpen(false);
+      } else if (authMode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
+          redirectTo: window.location.origin + window.location.pathname,
+        });
+        if (error) throw error;
+        setAuthMessage('If an account exists for that email, a password reset link will arrive shortly.');
+      } else if (authMode === 'update-password') {
+        const { error } = await supabase.auth.updateUser({ password: authPassword });
+        if (error) throw error;
+        setAuthMessage('Password updated. You can now use it to sign in.');
+        setAuthPassword('');
+        setAuthMode('login');
+      }
+    } catch (error) {
+      setAuthMessage(error.message || 'We could not complete that request. Please try again.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    if (!supabase) return;
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setAuthOpen(false);
+    } catch (error) {
+      setAuthMessage(error.message || 'We could not sign you out. Please try again.');
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
   const openWalletAction = (action) => {
@@ -83,8 +191,10 @@ function App() {
           <a href="#approach" onClick={() => setMenuOpen(false)}>Our approach</a>
         </nav>
         <div className="nav-actions">
-          <button className="text-button" onClick={() => openAuth('login')}>Sign in</button>
-          <button className="button small" onClick={() => openAuth('register')}>Get started <span>↗</span></button>
+          {user
+            ? <button className="text-button" onClick={() => openAuth('account')}>Account</button>
+            : <button className="text-button" onClick={() => openAuth('login')}>Sign in</button>}
+          {!user && <button className="button small" onClick={() => openAuth('register')}>Get started <span>↗</span></button>}
         </div>
         <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen}>☰</button>
       </header>
@@ -244,17 +354,61 @@ function App() {
           <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
             <button className="close-button" onClick={() => setAuthOpen(false)} aria-label="Close">×</button>
             <span className="auth-icon"><Icon name="user" /></span>
-            <h2 id="auth-title">{authMode === 'login' ? 'Welcome back' : 'Create an account'}</h2>
-            <p>{authMode === 'login' ? 'Sign in to view your account.' : 'Create an account to continue.'} This preview does not store account details.</p>
-            <form onSubmit={(event) => { event.preventDefault(); setAuthOpen(false); }}>
-              {authMode === 'register' && <label>Full name<input required type="text" placeholder="Enter your full name" /></label>}
-              <label>Email address<input required type="email" placeholder="you@example.com" /></label>
-              <label>Password<input required type="password" minLength="8" placeholder="At least 8 characters" /></label>
-              <button className="button auth-submit" type="submit">{authMode === 'login' ? 'Sign in' : 'Create account'}</button>
-            </form>
-            <button className="switch-auth" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
-              {authMode === 'login' ? 'New here? Create an account' : 'Already registered? Sign in'}
-            </button>
+            <h2 id="auth-title">
+              {authMode === 'account' ? 'Your account' : authMode === 'register' ? 'Create an account' : authMode === 'forgot' ? 'Reset password' : authMode === 'update-password' ? 'Choose a new password' : 'Welcome back'}
+            </h2>
+            <p>
+              {authMode === 'account'
+                ? 'You are signed in.'
+                : authMode === 'forgot'
+                  ? 'We’ll email you a secure password reset link.'
+                  : authMode === 'update-password'
+                    ? 'Choose a new password for your account.'
+                    : authMode === 'register'
+                      ? 'Register using secure Supabase authentication.'
+                      : 'Sign in using your registered email and password.'}
+            </p>
+            {!supabase ? (
+              <div className="demo-notice" role="status">
+                Account access is not configured. The site owner must add the Supabase project URL and public anon key to the site’s GitHub Actions variables before sign-in or registration can work. No passwords are sent or stored by this page yet.
+              </div>
+            ) : authMode === 'account' ? (
+              <div className="account-panel">
+                <span>Signed in as</span>
+                <strong>{user?.email}</strong>
+                <button className="button auth-submit" onClick={signOut} disabled={authBusy}>{authBusy ? 'Signing out…' : 'Sign out'}</button>
+              </div>
+            ) : (
+              <form onSubmit={submitAuth}>
+                {authMode === 'register' && (
+                  <label>Full name
+                    <input required type="text" autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Enter your full name" />
+                  </label>
+                )}
+                {authMode !== 'update-password' && (
+                  <label>Email address
+                    <input required type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" />
+                  </label>
+                )}
+                {authMode !== 'forgot' && (
+                  <label>{authMode === 'update-password' ? 'New password' : 'Password'}
+                    <input required type="password" minLength="8" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder="At least 8 characters" />
+                  </label>
+                )}
+                {authMessage && <div className="auth-message" role="status">{authMessage}</div>}
+                <button className="button auth-submit" type="submit" disabled={authBusy}>
+                  {authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset link' : authMode === 'update-password' ? 'Update password' : 'Sign in'}
+                </button>
+              </form>
+            )}
+            {supabase && authMessage && authMode === 'account' && <div className="auth-message" role="status">{authMessage}</div>}
+            {supabase && authMode === 'login' && <button className="switch-auth" onClick={() => { setAuthMode('forgot'); setAuthPassword(''); setAuthMessage(''); }}>Forgot your password?</button>}
+            {supabase && authMode !== 'account' && authMode !== 'forgot' && authMode !== 'update-password' && (
+              <button className="switch-auth" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthPassword(''); setAuthMessage(''); }}>
+                {authMode === 'login' ? 'New here? Create an account' : 'Already registered? Sign in'}
+              </button>
+            )}
+            {supabase && authMode === 'forgot' && <button className="switch-auth" onClick={() => { setAuthMode('login'); setAuthMessage(''); }}>Back to sign in</button>}
           </div>
         </div>
       )}

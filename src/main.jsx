@@ -36,6 +36,20 @@ function App() {
   const [walletAction, setWalletAction] = useState('');
   const [amount, setAmount] = useState('');
   const [notice, setNotice] = useState('');
+  const [projectionAmount, setProjectionAmount] = useState('1000');
+  const [annualRate, setAnnualRate] = useState('');
+  const [projectionDays, setProjectionDays] = useState('7');
+  const amountValue = Number(projectionAmount);
+  const rateValue = Number(annualRate);
+  const daysValue = Number(projectionDays);
+  const canProject = projectionAmount !== '' && annualRate !== '' &&
+    Number.isFinite(amountValue) && amountValue >= 100 && amountValue <= 100000 &&
+    Number.isFinite(rateValue) && rateValue >= 0 && rateValue <= 100 &&
+    Number.isFinite(daysValue) && daysValue > 0;
+  const projectedTotal = canProject
+    ? amountValue * Math.pow(1 + rateValue / 100, daysValue / 365)
+    : null;
+  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
   const openAuth = (mode = 'login') => {
     setAuthMode(mode);
@@ -65,6 +79,7 @@ function App() {
         <nav className={menuOpen ? 'nav-links open' : 'nav-links'} aria-label="Main navigation">
           <a href="#plans" onClick={() => setMenuOpen(false)}>Plans</a>
           <a href="#wallet" onClick={() => setMenuOpen(false)}>Wallet</a>
+          <a href="#projection" onClick={() => setMenuOpen(false)}>Projection</a>
           <a href="#approach" onClick={() => setMenuOpen(false)}>Our approach</a>
         </nav>
         <div className="nav-actions">
@@ -161,6 +176,48 @@ function App() {
             <div className="wallet-row"><span>Deposits</span><strong>Not connected</strong></div>
             <div className="wallet-row"><span>Withdrawals</span><strong>Not connected</strong></div>
             <div className="wallet-footnote">Connect a verified payment provider and secure backend to enable transactions.</div>
+          </div>
+        </section>
+
+        <section className="projection-section" id="projection">
+          <div className="projection-intro">
+            <div className="eyebrow dark"><span></span> PROJECTION PREVIEW</div>
+            <h2>Understand the math before you decide.</h2>
+            <p>Explore a hypothetical outcome using an annual rate from documented plan terms. Vance Global Investment has not published plan rates, so this is not a forecast or offer.</p>
+            <div className="projection-note"><Icon name="shield" /><span>Returns are uncertain. You could receive less than you invest, including a total loss.</span></div>
+          </div>
+          <div className="projection-card">
+            <div className="projection-title">
+              <span className="projection-icon"><Icon name="chart" /></span>
+              <div><strong>Illustrative calculator</strong><small>Change the assumptions below</small></div>
+            </div>
+            <div className="projection-fields">
+              <label>Investment amount
+                <span className="input-prefix"><span>$</span><input type="number" min="100" max="100000" step="100" value={projectionAmount} onChange={(event) => setProjectionAmount(event.target.value)} aria-label="Investment amount in US dollars" /></span>
+              </label>
+              <label>Annual rate assumption
+                <span className="input-suffix"><input type="number" min="0" max="100" step="0.1" value={annualRate} onChange={(event) => setAnnualRate(event.target.value)} placeholder="Enter documented rate" aria-label="Annual rate assumption percentage" /><span>%</span></span>
+              </label>
+              <label>Illustration period
+                <select value={projectionDays} onChange={(event) => setProjectionDays(event.target.value)}>
+                  <option value="5">5 days</option>
+                  <option value="7">1 week</option>
+                  <option value="30">1 month</option>
+                  <option value="180">6 months</option>
+                  <option value="365">1 year</option>
+                </select>
+              </label>
+            </div>
+            <div className="projection-result" aria-live="polite">
+              <div>
+                <small>Hypothetical value after {projectionDays === '7' ? '1 week' : `${projectionDays} days`}</small>
+                <strong>{projectedTotal === null ? '$ —' : money.format(projectedTotal)}</strong>
+              </div>
+              {projectedTotal === null
+                ? <p>Enter an annual rate assumption from verified plan documents to calculate a scenario.</p>
+                : <p>Illustrative change: {money.format(projectedTotal - amountValue)}. This assumes a constant annual rate, excludes fees and taxes, and is not guaranteed.</p>}
+            </div>
+            <p className="projection-disclaimer">For education only. Uses annual compounding prorated over the selected period. Actual investment terms, fees, taxes, and results may differ materially.</p>
           </div>
         </section>
 

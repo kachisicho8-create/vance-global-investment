@@ -1,6 +1,6 @@
 # Vance Global Investment
 
-A responsive investment website prototype built with React and Vite. Includes sample plan tiers from $100 to $100,000, transparent notices for unpublished return/payout terms, and demo-only wallet deposit/withdrawal forms.
+A responsive investment website prototype built with React and Vite. Includes sample plan tiers from $100 to $100,000, a hypothetical projection calculator requiring a visitor-entered annual rate assumption, transparent notices for unpublished plan terms, and demo-only wallet deposit/withdrawal forms.
 
 ## Development
 
